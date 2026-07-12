@@ -1,0 +1,13 @@
+# Gleam build output
+/build
+erl_crash.dump
+
+# Node / bundler
+node_modules/
+package-lock.json
+
+# Source maps (regenerated on build)
+*.map
+
+# OS cruft
+.DS_Store
