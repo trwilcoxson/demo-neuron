@@ -96,6 +96,11 @@ pub fn update(m: Model, msg: Msg) -> #(Model, Effect(Msg)) {
       effect.none(),
     )
 
+    model.ToggleMath -> #(
+      model.Model(..m, math_overlay: !m.math_overlay),
+      effect.none(),
+    )
+
     model.NoOp -> #(m, effect.none())
   }
 }

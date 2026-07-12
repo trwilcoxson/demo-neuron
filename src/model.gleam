@@ -74,6 +74,7 @@ pub type Msg {
   RemoveLayer
   Select(Selected)
   ToggleHelp
+  ToggleMath
   NoOp
 }
 
@@ -111,6 +112,9 @@ pub type Model {
     time: Float,
     selected: Selected,
     show_help: Bool,
+    /// When on, live per-neuron numbers, edge weights, and the math HUD are
+    /// drawn directly on the network so the maths animates with training.
+    math_overlay: Bool,
   )
 }
 
@@ -171,6 +175,7 @@ pub fn init() -> Model {
       time: 0.0,
       selected: SelConcept(Overview),
       show_help: True,
+      math_overlay: True,
     )
   rebuild(base)
 }

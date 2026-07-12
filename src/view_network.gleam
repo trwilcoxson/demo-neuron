@@ -16,7 +16,7 @@ import lustre/event
 import mathx
 import model.{type Model, type Msg}
 import util
-import viewutil.{fa}
+import viewutil.{fa, signed}
 
 pub fn view(m: Model) -> Element(Msg) {
   let sizes = model.sizes(m)
@@ -100,23 +100,53 @@ fn edge(
     False -> "edge-group"
   }
   let endpoints = [fa("x1", x1), fa("y1", y1), fa("x2", x2), fa("y2", y2)]
-  svg.g([class(group_class), event.on_click(model.Select(model.SelWeight(l, from, to)))], [
-    // Fat invisible hit target so thin edges are still easy to click.
-    svg.line(list.append(endpoints, [class("edge-hit")])),
-    // Backward-flowing gradient light.
-    svg.line(list.append(endpoints, [class("edge-grad")])),
-    // The weight itself: colour + thickness carry sign and magnitude, and the
-    // dashed stroke animates forward to show signal travelling.
-    svg.line(
-      list.append(endpoints, [
-        class("edge-weight"),
-        styles([
-          #("stroke", colors.weight_color(w)),
-          #("stroke-width", mathx.fmt2(width)),
+  // With the overlay on, label the live weight value on the edges touching the
+  // currently selected neuron — so you can watch those weights update.
+  let show_label = m.math_overlay && incident_to_selected(m, l, from, to)
+  let label = case show_label {
+    True -> [
+      svg.text(
+        [
+          fa("x", x1 +. { x2 -. x1 } *. 0.32),
+          fa("y", y1 +. { y2 -. y1 } *. 0.32 -. 3.0),
+          viewutil.sa("text-anchor", "middle"),
+          class("edge-label"),
+          styles([#("fill", colors.weight_solid(w))]),
+        ],
+        signed(w),
+      ),
+    ]
+    False -> []
+  }
+  svg.g([class(group_class), event.on_click(model.Select(model.SelWeight(l, from, to)))], list.flatten([
+    [
+      // Fat invisible hit target so thin edges are still easy to click.
+      svg.line(list.append(endpoints, [class("edge-hit")])),
+      // Backward-flowing gradient light.
+      svg.line(list.append(endpoints, [class("edge-grad")])),
+      // The weight itself: colour + thickness carry sign and magnitude, and the
+      // dashed stroke animates forward to show signal travelling.
+      svg.line(
+        list.append(endpoints, [
+          class("edge-weight"),
+          styles([
+            #("stroke", colors.weight_color(w)),
+            #("stroke-width", mathx.fmt2(width)),
+          ]),
         ]),
-      ]),
-    ),
-  ])
+      ),
+    ],
+    label,
+  ]))
+}
+
+fn incident_to_selected(m: Model, l: Int, from: Int, to: Int) -> Bool {
+  case m.selected {
+    model.SelNeuron(col, idx) ->
+      { col == l && idx == from } || { col == l + 1 && idx == to }
+    model.SelWeight(sl, sf, st) -> sl == l && sf == from && st == to
+    _ -> False
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -180,26 +210,53 @@ fn neuron(
       ]),
     ]),
   ]
-  // Show the activation value when the column isn't too crowded to read.
-  let with_label = case size <= 8 {
-    True ->
-      list.append(base, [
-        svg.text(
-          [
-            fa("x", x),
-            fa("y", y +. r +. 13.0),
-            viewutil.sa("text-anchor", "middle"),
-            class("neuron-value"),
-          ],
-          mathx.fmt2(v),
-        ),
-      ])
-    False -> base
+  // Live numbers on the neuron, updating every training frame. The activation
+  // `a` sits below; with the maths overlay on, the weighted sum `z` sits above
+  // for every computed neuron, so you can watch z → a change as it learns.
+  let show_labels = size <= 8
+  let a_label = case show_labels {
+    True -> [
+      svg.text(
+        [
+          fa("x", x),
+          fa("y", y +. r +. 13.0),
+          viewutil.sa("text-anchor", "middle"),
+          class("neuron-value"),
+        ],
+        label_a(m, col, v),
+      ),
+    ]
+    False -> []
+  }
+  let z_label = case show_labels && m.math_overlay && col > 0 {
+    True -> [
+      svg.text(
+        [
+          fa("x", x),
+          fa("y", y -. r -. 6.0),
+          viewutil.sa("text-anchor", "middle"),
+          class("neuron-z"),
+        ],
+        "z=" <> mathx.fmt2(z_of(m, col, idx)),
+      ),
+    ]
+    False -> []
   }
   svg.g(
     [class(group_class), event.on_click(model.Select(model.SelNeuron(col, idx)))],
-    with_label,
+    list.flatten([base, z_label, a_label]),
   )
+}
+
+fn label_a(m: Model, col: Int, v: Float) -> String {
+  case m.math_overlay && col > 0 {
+    True -> "a=" <> mathx.fmt2(v)
+    False -> mathx.fmt2(v)
+  }
+}
+
+fn z_of(m: Model, col: Int, idx: Int) -> Float {
+  util.at_or(util.at_or(m.trace.zs, col - 1, []), idx, 0.0)
 }
 
 // ---------------------------------------------------------------------------

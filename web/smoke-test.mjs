@@ -76,6 +76,14 @@ Number(stepAfter) > Number(stepBefore)
 const lossText = await page.locator(".metric-value").nth(2).innerText();
 !Number.isNaN(Number(lossText)) ? ok(`loss is a number: ${lossText}`) : fail(`loss NaN: ${lossText}`);
 
+// 2b. The live math HUD shows the network's equations dynamically.
+const hud = (await page.locator(".math-hud").innerText()).toLowerCase();
+hud.includes("live example") && hud.includes("z =") && hud.includes("δ")
+  ? ok("live math HUD is populated")
+  : fail("math HUD wrong: " + hud.replace(/\n/g, " | ").slice(0, 100));
+const zLabels = await page.locator(".neuron-z").count();
+zLabels >= 5 ? ok(`on-neuron z labels rendered: ${zLabels}`) : fail(`too few z labels: ${zLabels}`);
+
 // 3. Clicking a neuron fills the inspector with its live maths.
 await page.locator(".neuron-core").nth(6).click({ force: true });
 await page.waitForTimeout(300);

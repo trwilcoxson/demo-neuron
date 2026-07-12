@@ -14,6 +14,12 @@ It is built to be both beautiful and complete: everything from the weighted sum
 inside a single neuron to backpropagation, the chain rule, gradient descent, and
 convergence is explained where you can see it happening.
 
+And the maths isn't hidden behind a click: with the **live-maths overlay** on,
+every neuron shows its weighted sum `z` and activation `a` right on the diagram,
+and a HUD beneath the network tracks the full computation of whatever is in
+focus — `z = Σ wᵢaᵢ + b`, `a = f(z)`, `δ = ∂L/∂z`, the loss — updating **every
+frame** so you literally watch the numbers move as the model learns.
+
 ![NeuroForge](docs/screenshot.png)
 
 ---
@@ -37,6 +43,8 @@ Every concept is a clickable panel with prose, formulas, and live numbers:
 
 ## Play with it
 
+- **Watch the maths move** — toggle the live-maths overlay and see `z`, `a`,
+  `δ` and the weights update on the network itself as it trains.
 - **Play / Step / Reset / Randomise** the training.
 - Adjust the **learning rate** and **speed**.
 - Switch between five **datasets** — Two Blobs, Circle, XOR, Moons, Spiral.
@@ -95,7 +103,8 @@ src/
 
   # view
   view.gleam           top-level layout
-  view_network.gleam   the animated SVG network diagram
+  view_network.gleam   the animated SVG network diagram (with live z/a labels)
+  view_mathhud.gleam   the live equation HUD that tracks the focused element
   view_charts.gleam    decision-boundary heat map + loss curve
   view_controls.gleam  the control panel
   inspector.gleam      the click-to-learn detail panels
